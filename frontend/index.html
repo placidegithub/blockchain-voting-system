@@ -1,0 +1,1460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blockchain Voting System</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-dark: #4338ca;
+            --secondary: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --border: #334155;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Header */
+        header {
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--border);
+            padding: 20px 0;
+            margin-bottom: 30px;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .logo-icon {
+            font-size: 2rem;
+        }
+
+        .wallet-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .wallet-btn:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+        }
+
+        .wallet-btn.connected {
+            background: var(--secondary);
+        }
+
+        .wallet-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        /* Status Messages */
+        .status-banner {
+            padding: 15px 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-banner.success {
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid var(--secondary);
+            color: var(--secondary);
+        }
+
+        .status-banner.error {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid var(--danger);
+            color: var(--danger);
+        }
+
+        .status-banner.warning {
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid var(--warning);
+            color: var(--warning);
+        }
+
+        .status-banner.pending {
+            background: rgba(79, 70, 229, 0.1);
+            border: 1px solid var(--primary);
+            color: var(--primary);
+        }
+
+        /* Cards */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .card-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        /* Elections Grid */
+        .elections-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .election-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .election-card:hover {
+            border-color: var(--primary);
+            transform: translateY(-4px);
+            box-shadow: 0 10px 40px rgba(79, 70, 229, 0.1);
+        }
+
+        .election-name {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .election-description {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: 15px;
+        }
+
+        .election-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .meta-badge {
+            background: rgba(79, 70, 229, 0.1);
+            color: var(--primary);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+        }
+
+        .meta-badge.active {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--secondary);
+        }
+
+        .meta-badge.ended {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+        }
+
+        .election-timer {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            margin-bottom: 15px;
+        }
+
+        .view-btn {
+            width: 100%;
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .view-btn:hover {
+            background: var(--primary-dark);
+        }
+
+        .view-btn:disabled {
+            background: var(--border);
+            cursor: not-allowed;
+        }
+
+        /* Candidates */
+        .candidates-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .candidate-item {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            padding: 20px;
+            background: var(--bg-card);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .candidate-item:hover {
+            border-color: var(--primary);
+            background: rgba(79, 70, 229, 0.05);
+        }
+
+        .candidate-item.selected {
+            border-color: var(--primary);
+            background: rgba(79, 70, 229, 0.1);
+        }
+
+        .candidate-radio {
+            width: 24px;
+            height: 24px;
+            border: 2px solid var(--border);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .candidate-item.selected .candidate-radio {
+            border-color: var(--primary);
+            background: var(--primary);
+        }
+
+        .candidate-radio::after {
+            content: '';
+            width: 10px;
+            height: 10px;
+            background: white;
+            border-radius: 50%;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .candidate-item.selected .candidate-radio::after {
+            opacity: 1;
+        }
+
+        .candidate-info {
+            flex: 1;
+        }
+
+        .candidate-name {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .candidate-party {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .candidate-votes {
+            text-align: right;
+        }
+
+        .vote-count {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        .vote-label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        /* Vote Button */
+        .vote-actions {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .vote-btn {
+            background: var(--secondary);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .vote-btn:hover {
+            background: #059669;
+            transform: translateY(-2px);
+        }
+
+        .vote-btn:disabled {
+            background: var(--border);
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            margin-top: 15px;
+        }
+
+        .progress-bar {
+            height: 8px;
+            background: var(--border);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        .progress-label {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 8px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        /* Transaction Receipt */
+        .receipt {
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid var(--secondary);
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .receipt-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--secondary);
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+
+        .receipt-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+        }
+
+        .receipt-label {
+            color: var(--text-secondary);
+        }
+
+        .receipt-value {
+            font-family: monospace;
+            word-break: break-all;
+        }
+
+        .tx-link {
+            color: var(--primary);
+            text-decoration: none;
+        }
+
+        .tx-link:hover {
+            text-decoration: underline;
+        }
+
+        /* Admin Panel */
+        .admin-panel {
+            display: none;
+        }
+
+        .admin-panel.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 12px 16px;
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 1rem;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .form-textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .admin-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .admin-btn:hover {
+            background: var(--primary-dark);
+        }
+
+        .admin-btn.secondary {
+            background: var(--border);
+        }
+
+        .admin-btn.secondary:hover {
+            background: #475569;
+        }
+
+        /* Loading Spinner */
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+            margin-right: 8px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+        }
+
+        .empty-title {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+            color: var(--text-primary);
+        }
+
+        /* Network Status */
+        .network-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.85rem;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--danger);
+        }
+
+        .status-dot.connected {
+            background: var(--secondary);
+        }
+
+        /* Verification Section */
+        .verification-section {
+            margin-top: 30px;
+            padding: 20px;
+            background: rgba(79, 70, 229, 0.05);
+            border-radius: 8px;
+        }
+
+        .verification-result {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 15px;
+            padding: 15px;
+            background: var(--bg-card);
+            border-radius: 8px;
+        }
+
+        .verification-icon {
+            font-size: 1.5rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .elections-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .candidate-item {
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header>
+        <div class="container header-content">
+            <div class="logo">
+                <span class="logo-icon">🗳️</span>
+                <span>Blockchain Voting</span>
+            </div>
+            <div class="wallet-info" id="walletInfo" style="display: none;">
+                <div class="network-status">
+                    <span class="status-dot" id="networkDot"></span>
+                    <span id="networkName">Not Connected</span>
+                </div>
+                <span id="walletAddress">0x0000...0000</span>
+            </div>
+            <button class="wallet-btn" id="connectWallet" onclick="connectWallet()">
+                <span>🔗</span>
+                <span>Connect Wallet</span>
+            </button>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- Status Messages -->
+        <div id="statusMessage" style="display: none;"></div>
+
+        <!-- Main Content -->
+        <main>
+            <!-- Elections Section -->
+            <section id="electionsSection">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">📋 Available Elections</h2>
+                        <button class="admin-btn secondary" id="adminToggle" onclick="toggleAdminPanel()" style="display: none;">
+                            Admin Panel
+                        </button>
+                    </div>
+                    <div id="electionsList" class="elections-grid">
+                        <!-- Elections will be loaded here -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- Election Detail Section (Hidden by default) -->
+            <section id="electionDetailSection" style="display: none;">
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <h2 class="card-title" id="electionTitle">Election Name</h2>
+                            <p id="electionDescription" style="color: var(--text-secondary); margin-top: 5px;"></p>
+                        </div>
+                        <button class="admin-btn secondary" onclick="showElectionsList()">
+                            ← Back to Elections
+                        </button>
+                    </div>
+                    
+                    <div class="election-meta">
+                        <span class="meta-badge" id="electionStatus">Active</span>
+                        <span class="meta-badge" id="electionCandidates">0 Candidates</span>
+                        <span class="meta-badge" id="electionVotes">0 Votes</span>
+                    </div>
+                    
+                    <div class="election-timer" id="electionTimer">
+                        Time remaining: Calculating...
+                    </div>
+
+                    <div id="registrationStatus" class="verification-section" style="display: none;">
+                        <h4>📝 Your Registration Status</h4>
+                        <div class="verification-result">
+                            <span class="verification-icon" id="regIcon">⏳</span>
+                            <span id="regStatus">Checking...</span>
+                        </div>
+                    </div>
+
+                    <div id="candidatesSection" style="margin-top: 20px;">
+                        <h3 style="margin-bottom: 20px;">Select Your Candidate</h3>
+                        <div id="candidatesList" class="candidates-list">
+                            <!-- Candidates will be loaded here -->
+                        </div>
+
+                        <div class="vote-actions">
+                            <button class="vote-btn" id="voteBtn" onclick="castVote()" disabled>
+                                Cast Your Vote
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Vote Confirmation Receipt -->
+                    <div id="voteReceipt" style="display: none;">
+                        <div class="receipt">
+                            <div class="receipt-header">
+                                <span>✓</span>
+                                <span>Vote Successfully Recorded</span>
+                            </div>
+                            <div class="receipt-row">
+                                <span class="receipt-label">Transaction Hash:</span>
+                                <span class="receipt-value" id="txHash">-</span>
+                            </div>
+                            <div class="receipt-row">
+                                <span class="receipt-label">Candidate Voted:</span>
+                                <span id="votedCandidate">-</span>
+                            </div>
+                            <div class="receipt-row">
+                                <span class="receipt-label">Block Number:</span>
+                                <span id="blockNumber">-</span>
+                            </div>
+                            <div class="receipt-row">
+                                <span class="receipt-label">Timestamp:</span>
+                                <span id="voteTimestamp">-</span>
+                            </div>
+                            <p style="margin-top: 15px; font-size: 0.85rem; color: var(--text-secondary);">
+                                📌 Your vote has been recorded on the blockchain. You can verify this transaction on Etherscan using the transaction hash above.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Admin Panel -->
+            <section id="adminPanel" class="admin-panel">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">⚙️ Admin Panel</h2>
+                        <button class="admin-btn secondary" onclick="toggleAdminPanel()">
+                            Close Panel
+                        </button>
+                    </div>
+
+                    <!-- Create Election Form -->
+                    <div style="margin-bottom: 30px;">
+                        <h3 style="margin-bottom: 15px;">Create New Election</h3>
+                        <div class="form-group">
+                            <label class="form-label">Election Name</label>
+                            <input type="text" class="form-input" id="electionName" placeholder="e.g., 2024 Presidential Election">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Description</label>
+                            <textarea class="form-input form-textarea" id="electionDescription" placeholder="Describe the election..."></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Duration (in seconds)</label>
+                            <input type="number" class="form-input" id="electionDuration" placeholder="3600 = 1 hour">
+                        </div>
+                        <button type="button" class="admin-btn" onclick="console.log('Button clicked'); createElection();">
+                            Create Election
+                        </button>
+                    </div>
+
+                    <!-- Add Candidate Form -->
+                    <div style="margin-bottom: 30px;">
+                        <h3 style="margin-bottom: 15px;">Add Candidate</h3>
+                        <div class="form-group">
+                            <label class="form-label">Election ID</label>
+                            <input type="number" class="form-input" id="candidateElectionId" placeholder="Enter election ID">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Candidate Name</label>
+                            <input type="text" class="form-input" id="candidateName" placeholder="e.g., John Smith">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Party / Organization</label>
+                            <input type="text" class="form-input" id="candidateParty" placeholder="e.g., Democratic Party">
+                        </div>
+                        <button type="button" class="admin-btn" onclick="console.log('Add candidate clicked'); addCandidate();">
+                            Add Candidate
+                        </button>
+                    </div>
+
+                    <!-- Register Voters Form -->
+                    <div style="margin-bottom: 30px;">
+                        <h3 style="margin-bottom: 15px;">Register Voters</h3>
+                        <div class="form-group">
+                            <label class="form-label">Election ID</label>
+                            <input type="number" class="form-input" id="voterElectionId" placeholder="Enter election ID">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Voter Address</label>
+                            <input type="text" class="form-input" id="voterAddress" placeholder="0x...">
+                        </div>
+                        <button class="admin-btn" onclick="registerVoter()">
+                            Register Voter
+                        </button>
+                    </div>
+
+                    <!-- Close Election Form -->
+                    <div>
+                        <h3 style="margin-bottom: 15px;">Close Election</h3>
+                        <div class="form-group">
+                            <label class="form-label">Election ID</label>
+                            <input type="number" class="form-input" id="closeElectionId" placeholder="Enter election ID">
+                        </div>
+                        <button class="admin-btn" onclick="closeElection()">
+                            Close Election
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        // ============================================
+        // CONFIGURATION
+        // ============================================
+        
+        // Contract ABI - Defines the interface for the smart contract
+        const CONTRACT_ABI = [
+            // Read Functions
+            "function electionCount() view returns (uint)",
+            "function elections(uint _electionId) view returns (string memory name, string memory description, uint startTime, uint endTime, bool isActive, bool isClosed, uint candidateCount, uint totalVotes)",
+            "function candidates(uint _electionId, uint _candidateId) view returns (uint id, string memory name, string memory party, uint voteCount)",
+            "function registeredVoters(uint _electionId, address _voter) view returns (bool)",
+            "function hasVoted(uint _electionId, address _voter) view returns (bool)",
+            "function voterChoice(uint _electionId, address _voter) view returns (uint)",
+            "function isAdmin(address _address) view returns (bool)",
+            "function getActiveElections() view returns (uint[] memory)",
+            "function getAllCandidates(uint _electionId) view returns (uint[] memory ids, string[] memory names, string[] memory parties, uint[] memory voteCounts)",
+            "function getWinner(uint _electionId) view returns (uint candidateId, string memory name, string memory party, uint voteCount)",
+            "function getTimeRemaining(uint _electionId) view returns (uint)",
+            "function getContractInfo() view returns (string memory version, uint totalElections, uint totalCandidates)",
+            
+            // Write Functions
+            "function createElection(string memory _name, string memory _description, uint _duration) returns (uint)",
+            "function addCandidate(uint _electionId, string memory _name, string memory _party) returns (uint)",
+            "function registerVoter(uint _electionId, address _voter)",
+            "function registerVotersBatch(uint _electionId, address[] memory _voters)",
+            "function castVote(uint _electionId, uint _candidateId)",
+            "function closeElection(uint _electionId)",
+            
+            // Events
+            "event ElectionCreated(uint indexed electionId, string name, uint startTime, uint endTime, address creator)",
+            "event CandidateAdded(uint indexed electionId, uint indexed candidateId, string name, string party)",
+            "event VoterRegistered(uint indexed electionId, address indexed voter, uint timestamp)",
+            "event VoteCast(uint indexed electionId, uint indexed candidateId, address indexed voter, uint timestamp)",
+            "event ElectionClosed(uint indexed electionId, uint totalVotes, uint timestamp)"
+        ];
+
+        // Contract Address - Replace with your deployed contract address
+        const CONTRACT_ADDRESS = "0x73746b0F3f4cb4928c163F8DAe771F46f9B8123F"; // Deployed on Sepolia Testnet
+
+        // ============================================
+        // GLOBAL VARIABLES
+        // ============================================
+        
+        let provider;
+        let signer;
+        let contract;
+        let userAddress;
+        let currentElectionId = null;
+        let selectedCandidateId = null;
+        let isAdminUser = false;
+
+        // ============================================
+        // WALLET CONNECTION
+        // ============================================
+
+        /**
+         * Connects to MetaMask wallet
+         */
+        async function connectWallet() {
+            const connectBtn = document.getElementById('connectWallet');
+            
+            try {
+                // Check if MetaMask is installed
+                if (typeof window.ethereum === 'undefined') {
+                    showStatus('Please install MetaMask to use this application', 'error');
+                    return;
+                }
+
+                // Request account access
+                const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+                
+                if (accounts.length === 0) {
+                    showStatus('No accounts found. Please unlock MetaMask.', 'error');
+                    return;
+                }
+
+                // Connect to Ethereum network
+                provider = new ethers.providers.Web3Provider(window.ethereum);
+                signer = provider.getSigner();
+                userAddress = await signer.getAddress();
+
+                // Validate network - must be Sepolia (chainId: 11155111)
+                const network = await provider.getNetwork();
+                const sepoliaChainId = 11155111;
+                if (Number(network.chainId) !== sepoliaChainId) {
+                    showStatus('Please switch MetaMask to Sepolia Testnet (Chain ID: 11155111)', 'error');
+                    return;
+                }
+
+                // Initialize contract
+                contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
+
+                // Update UI
+                updateWalletUI(accounts[0]);
+                showStatus('Wallet connected successfully!', 'success');
+
+                // Check if user is admin
+                try {
+                    isAdminUser = await contract.isAdmin(userAddress);
+                    console.log('Admin check result:', isAdminUser);
+                    if (isAdminUser) {
+                        document.getElementById('adminToggle').style.display = 'block';
+                        showStatus('Connected as Admin', 'success');
+                    }
+                } catch (adminError) {
+                    console.error('Error checking admin status:', adminError);
+                    isAdminUser = false;
+                }
+
+                // Load elections
+                await loadElections();
+
+                // Listen for account changes
+                window.ethereum.on('accountsChanged', handleAccountChange);
+                window.ethereum.on('chainChanged', handleChainChange);
+
+            } catch (error) {
+                console.error('Error connecting wallet:', error);
+                showStatus('Failed to connect wallet: ' + error.message, 'error');
+            }
+        }
+
+        /**
+         * Updates the wallet UI with connected information
+         */
+        function updateWalletUI(address) {
+            const connectBtn = document.getElementById('connectWallet');
+            const walletInfo = document.getElementById('walletInfo');
+            const walletAddress = document.getElementById('walletAddress');
+            const networkDot = document.getElementById('networkDot');
+
+            // Update button
+            connectBtn.classList.add('connected');
+            connectBtn.innerHTML = '<span>✓</span><span>Connected</span>';
+
+            // Update wallet info
+            walletInfo.style.display = 'flex';
+            walletAddress.textContent = address.slice(0, 6) + '...' + address.slice(-4);
+            networkDot.classList.add('connected');
+            document.getElementById('networkName').textContent = 'Ethereum Network';
+        }
+
+        /**
+         * Handles account change events
+         */
+        async function handleAccountChange(accounts) {
+            if (accounts.length === 0) {
+                showStatus('Please connect to MetaMask', 'warning');
+                location.reload();
+            } else if (accounts[0] !== userAddress) {
+                location.reload();
+            }
+        }
+
+        /**
+         * Handles chain change events
+         */
+        function handleChainChange() {
+            location.reload();
+        }
+
+        // ============================================
+        // STATUS MESSAGES
+        // ============================================
+
+        /**
+         * Shows a status message to the user
+         */
+        function showStatus(message, type = 'info') {
+            const statusEl = document.getElementById('statusMessage');
+            statusEl.style.display = 'block';
+            statusEl.className = 'status-banner ' + type;
+            
+            let icon = '';
+            switch(type) {
+                case 'success': icon = '✓'; break;
+                case 'error': icon = '✗'; break;
+                case 'warning': icon = '⚠'; break;
+                case 'pending': icon = '⏳'; break;
+            }
+            
+            statusEl.innerHTML = `<span>${icon}</span><span>${message}</span>`;
+            
+            // Auto-hide after 5 seconds for non-errors
+            if (type !== 'error') {
+                setTimeout(() => {
+                    statusEl.style.display = 'none';
+                }, 5000);
+            }
+        }
+
+        // ============================================
+        // ELECTIONS MANAGEMENT
+        // ============================================
+
+        /**
+         * Loads all elections from the blockchain
+         */
+        async function loadElections() {
+            try {
+                const electionCount = await contract.electionCount();
+                const electionsList = document.getElementById('electionsList');
+
+                if (electionCount.toNumber() === 0) {
+                    electionsList.innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-icon">📋</div>
+                            <h3 class="empty-title">No Elections Available</h3>
+                            <p>There are no elections created yet. Check back later!</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                electionsList.innerHTML = '';
+
+                for (let i = 1; i <= electionCount.toNumber(); i++) {
+                    const election = await contract.elections(i);
+                    const timeRemaining = await contract.getTimeRemaining(i);
+                    
+                    const card = createElectionCard(i, election, timeRemaining);
+                    electionsList.innerHTML += card;
+                }
+
+            } catch (error) {
+                console.error('Error loading elections:', error);
+                showStatus('Failed to load elections', 'error');
+            }
+        }
+
+        /**
+         * Creates an HTML card for an election
+         */
+        function createElectionCard(id, election, timeRemaining) {
+            const [name, description, startTime, endTime, isActive, isClosed, candidateCount, totalVotes] = election;
+            
+            let status = 'Ended';
+            let statusClass = 'ended';
+            if (isActive && !isClosed && Date.now() / 1000 < endTime.toNumber()) {
+                status = 'Active';
+                statusClass = 'active';
+            } else if (isClosed) {
+                status = 'Closed';
+                statusClass = 'ended';
+            }
+
+            const timeLeft = formatTimeRemaining(timeRemaining.toNumber());
+
+            return `
+                <div class="election-card">
+                    <h3 class="election-name">${name}</h3>
+                    <p class="election-description">${description}</p>
+                    <div class="election-meta">
+                        <span class="meta-badge ${statusClass}">${status}</span>
+                        <span class="meta-badge">${candidateCount.toNumber()} Candidates</span>
+                        <span class="meta-badge">${totalVotes.toNumber()} Votes</span>
+                    </div>
+                    <p class="election-timer">⏰ ${timeLeft}</p>
+                    <button class="view-btn" onclick="viewElection(${id})">
+                        View Election
+                    </button>
+                </div>
+            `;
+        }
+
+        /**
+         * Formats time remaining in a human-readable format
+         */
+        function formatTimeRemaining(seconds) {
+            if (seconds <= 0) return 'Election ended';
+            
+            const days = Math.floor(seconds / 86400);
+            const hours = Math.floor((seconds % 86400) / 3600);
+            const minutes = Math.floor((seconds % 3600) / 60);
+
+            if (days > 0) return `${days}d ${hours}h remaining`;
+            if (hours > 0) return `${hours}h ${minutes}m remaining`;
+            return `${minutes}m remaining`;
+        }
+
+        /**
+         * Views details of a specific election
+         */
+        async function viewElection(electionId) {
+            currentElectionId = electionId;
+            selectedCandidateId = null;
+
+            try {
+                const election = await contract.elections(electionId);
+                const candidates = await contract.getAllCandidates(electionId);
+                const timeRemaining = await contract.getTimeRemaining(electionId);
+
+                // Update election details
+                document.getElementById('electionTitle').textContent = election[0];
+                document.getElementById('electionDescription').textContent = election[1];
+                document.getElementById('electionCandidates').textContent = `${election[6].toNumber()} Candidates`;
+                document.getElementById('electionVotes').textContent = `${election[7].toNumber()} Votes`;
+                document.getElementById('electionTimer').textContent = `⏰ ${formatTimeRemaining(timeRemaining.toNumber())}`;
+
+                // Update status badge
+                const statusEl = document.getElementById('electionStatus');
+                if (election[4] && !election[5] && Date.now() / 1000 < election[3].toNumber()) {
+                    statusEl.textContent = 'Active';
+                    statusEl.className = 'meta-badge active';
+                } else {
+                    statusEl.textContent = 'Ended';
+                    statusEl.className = 'meta-badge ended';
+                }
+
+                // Display candidates
+                const candidatesList = document.getElementById('candidatesList');
+                candidatesList.innerHTML = '';
+
+                const [ids, names, parties, voteCounts] = candidates;
+
+                for (let i = 0; i < ids.length; i++) {
+                    const candidateCard = `
+                        <div class="candidate-item" onclick="selectCandidate(${ids[i]})" id="candidate-${ids[i]}">
+                            <div class="candidate-radio"></div>
+                            <div class="candidate-info">
+                                <div class="candidate-name">${names[i]}</div>
+                                <div class="candidate-party">${parties[i]}</div>
+                            </div>
+                            <div class="candidate-votes">
+                                <div class="vote-count">${voteCounts[i].toNumber()}</div>
+                                <div class="vote-label">votes</div>
+                            </div>
+                        </div>
+                    `;
+                    candidatesList.innerHTML += candidateCard;
+                }
+
+                // Check voter registration status
+                const isRegistered = await contract.registeredVoters(electionId, userAddress);
+                const hasVoted = await contract.hasVoted(electionId, userAddress);
+
+                const regStatus = document.getElementById('registrationStatus');
+                const regIcon = document.getElementById('regIcon');
+                const regText = document.getElementById('regStatus');
+
+                regStatus.style.display = 'block';
+
+                if (hasVoted) {
+                    regIcon.textContent = '✓';
+                    regText.textContent = 'You have already voted in this election';
+                    document.getElementById('candidatesSection').style.display = 'none';
+                    document.getElementById('voteReceipt').style.display = 'block';
+                    
+                    // Show vote receipt
+                    const choice = await contract.voterChoice(electionId, userAddress);
+                    const candidate = await contract.candidates(electionId, choice);
+                    document.getElementById('votedCandidate').textContent = candidate[1];
+                } else if (isRegistered) {
+                    regIcon.textContent = '✓';
+                    regText.textContent = 'You are registered to vote in this election';
+                    document.getElementById('voteBtn').disabled = true;
+                } else {
+                    regIcon.textContent = '✗';
+                    regText.textContent = 'You are NOT registered to vote in this election';
+                    document.getElementById('voteBtn').disabled = true;
+                }
+
+                // Hide receipt if voter hasn't voted
+                document.getElementById('voteReceipt').style.display = hasVoted ? 'block' : 'none';
+
+                // Switch views
+                document.getElementById('electionsSection').style.display = 'none';
+                document.getElementById('electionDetailSection').style.display = 'block';
+
+            } catch (error) {
+                console.error('Error viewing election:', error);
+                showStatus('Failed to load election details', 'error');
+            }
+        }
+
+        /**
+         * Shows the elections list
+         */
+        function showElectionsList() {
+            document.getElementById('electionDetailSection').style.display = 'none';
+            document.getElementById('electionsSection').style.display = 'block';
+            loadElections();
+        }
+
+        /**
+         * Selects a candidate for voting
+         */
+        function selectCandidate(candidateId) {
+            // Remove selection from previous candidate
+            if (selectedCandidateId !== null) {
+                document.getElementById(`candidate-${selectedCandidateId}`).classList.remove('selected');
+            }
+
+            // Select new candidate
+            selectedCandidateId = candidateId;
+            document.getElementById(`candidate-${candidateId}`).classList.add('selected');
+            
+            // Enable vote button
+            document.getElementById('voteBtn').disabled = false;
+        }
+
+        // ============================================
+        // VOTING
+        // ============================================
+
+        /**
+         * Casts a vote for the selected candidate
+         */
+        async function castVote() {
+            if (currentElectionId === null || selectedCandidateId === null) {
+                showStatus('Please select a candidate first', 'error');
+                return;
+            }
+
+            const voteBtn = document.getElementById('voteBtn');
+            voteBtn.disabled = true;
+            voteBtn.innerHTML = '<span class="spinner"></span>Confirming...';
+
+            try {
+                // Send transaction
+                const tx = await contract.castVote(currentElectionId, selectedCandidateId);
+                
+                showStatus('Transaction submitted. Waiting for confirmation...', 'pending');
+
+                // Wait for confirmation
+                const receipt = await tx.wait();
+
+                if (receipt.status === 1) {
+                    // Transaction successful
+                    const candidate = await contract.candidates(currentElectionId, selectedCandidateId);
+                    
+                    document.getElementById('txHash').innerHTML = `
+                        <a href="https://etherscan.io/tx/${tx.hash}" target="_blank" class="tx-link">
+                            ${tx.hash}
+                        </a>
+                    `;
+                    document.getElementById('votedCandidate').textContent = candidate[1];
+                    document.getElementById('blockNumber').textContent = receipt.blockNumber;
+                    document.getElementById('voteTimestamp').textContent = new Date().toLocaleString();
+
+                    document.getElementById('voteReceipt').style.display = 'block';
+                    document.getElementById('candidatesSection').style.display = 'none';
+
+                    showStatus('Your vote has been successfully recorded on the blockchain!', 'success');
+                } else {
+                    showStatus('Transaction failed. Please try again.', 'error');
+                }
+
+            } catch (error) {
+                console.error('Error casting vote:', error);
+                
+                let errorMessage = 'Failed to cast vote. ';
+                if (error.code === 4001) {
+                    errorMessage += 'Transaction rejected by user.';
+                } else if (error.message.includes('not registered')) {
+                    errorMessage += 'You are not registered to vote.';
+                } else if (error.message.includes('already voted')) {
+                    errorMessage += 'You have already voted in this election.';
+                } else if (error.message.includes('not active')) {
+                    errorMessage += 'Election is not active.';
+                } else {
+                    errorMessage += error.reason || error.message;
+                }
+                
+                showStatus(errorMessage, 'error');
+            }
+
+            voteBtn.disabled = false;
+            voteBtn.innerHTML = 'Cast Your Vote';
+        }
+
+        // ============================================
+        // ADMIN FUNCTIONS
+        // ============================================
+
+        /**
+         * Toggles the admin panel visibility
+         */
+        function toggleAdminPanel() {
+            const panel = document.getElementById('adminPanel');
+            panel.classList.toggle('active');
+        }
+
+        /**
+         * Creates a new election
+         */
+        async function createElection() {
+            console.log('createElection called');
+            const name = document.getElementById('electionName').value.trim();
+            const description = document.getElementById('electionDescription').value.trim();
+            const duration = document.getElementById('electionDuration').value;
+
+            if (!name || !description || !duration) {
+                showStatus('Please fill in all fields', 'error');
+                return;
+            }
+
+            if (!isAdminUser) {
+                showStatus('Only admins can create elections', 'error');
+                return;
+            }
+            console.log('Creating election as admin:', { name, description, duration });
+
+            try {
+                console.log('Creating election:', { name, description, duration: parseInt(duration) });
+                const tx = await contract.createElection(name, description, parseInt(duration), {
+                    gasLimit: 500000
+                });
+                showStatus('Creating election... Transaction hash: ' + tx.hash, 'pending');
+                console.log('Transaction submitted:', tx.hash);
+                const receipt = await tx.wait();
+                console.log('Transaction confirmed:', receipt);
+                
+                showStatus('Election created successfully!', 'success');
+                
+                // Clear form
+                document.getElementById('electionName').value = '';
+                document.getElementById('electionDescription').value = '';
+                document.getElementById('electionDuration').value = '';
+                
+                // Reload elections
+                await loadElections();
+
+            } catch (error) {
+                console.error('Error creating election:', error);
+                let errorMsg = 'Failed to create election: ';
+                if (error.code === 4001) {
+                    errorMsg += 'Transaction rejected by user';
+                } else if (error.reason) {
+                    errorMsg += error.reason;
+                } else if (error.data?.message) {
+                    errorMsg += error.data.message;
+                } else {
+                    errorMsg += error.message;
+                }
+                showStatus(errorMsg, 'error');
+            }
+        }
+
+        /**
+         * Adds a candidate to an election
+         */
+        async function addCandidate() {
+            const electionId = document.getElementById('candidateElectionId').value;
+            const name = document.getElementById('candidateName').value.trim();
+            const party = document.getElementById('candidateParty').value.trim();
+
+            if (!electionId || !name || !party) {
+                showStatus('Please fill in all fields', 'error');
+                return;
+            }
+
+            if (!isAdminUser) {
+                showStatus('Only admins can add candidates', 'error');
+                return;
+            }
+
+            try {
+                console.log('Adding candidate:', { electionId: parseInt(electionId), name, party });
+                const tx = await contract.addCandidate(parseInt(electionId), name, party, {
+                    gasLimit: 300000
+                });
+                showStatus('Adding candidate... Transaction: ' + tx.hash, 'pending');
+                await tx.wait();
+                
+                showStatus('Candidate added successfully!', 'success');
+                
+                // Clear form
+                document.getElementById('candidateName').value = '';
+                document.getElementById('candidateParty').value = '';
+
+            } catch (error) {
+                console.error('Error adding candidate:', error);
+                showStatus('Failed to add candidate: ' + (error.reason || error.message), 'error');
+            }
+        }
+
+        /**
+         * Registers a voter for an election
+         */
+        async function registerVoter() {
+            const electionId = document.getElementById('voterElectionId').value;
+            const voterAddress = document.getElementById('voterAddress').value.trim();
+
+            if (!electionId || !voterAddress) {
+                showStatus('Please fill in all fields', 'error');
+                return;
+            }
+
+            if (!ethers.utils.isAddress(voterAddress)) {
+                showStatus('Invalid Ethereum address', 'error');
+                return;
+            }
+
+            if (!isAdminUser) {
+                showStatus('Only admins can register voters', 'error');
+                return;
+            }
+
+            try {
+                console.log('Registering voter:', { electionId: parseInt(electionId), voterAddress });
+                const tx = await contract.registerVoter(parseInt(electionId), voterAddress, {
+                    gasLimit: 200000
+                });
+                showStatus('Registering voter... Transaction: ' + tx.hash, 'pending');
+                await tx.wait();
+                
+                showStatus('Voter registered successfully!', 'success');
+                
+                // Clear form
+                document.getElementById('voterAddress').value = '';
+
+            } catch (error) {
+                console.error('Error registering voter:', error);
+                showStatus('Failed to register voter: ' + (error.reason || error.message), 'error');
+            }
+        }
+
+        /**
+         * Closes an election
+         */
+        async function closeElection() {
+            const electionId = document.getElementById('closeElectionId').value;
+
+            if (!electionId) {
+                showStatus('Please enter an election ID', 'error');
+                return;
+            }
+
+            if (!isAdminUser) {
+                showStatus('Only admins can close elections', 'error');
+                return;
+            }
+
+            try {
+                console.log('Closing election:', { electionId: parseInt(electionId) });
+                const tx = await contract.closeElection(parseInt(electionId), {
+                    gasLimit: 200000
+                });
+                showStatus('Closing election... Transaction: ' + tx.hash, 'pending');
+                await tx.wait();
+                
+                showStatus('Election closed successfully!', 'success');
+                
+                // Reload elections
+                await loadElections();
+
+            } catch (error) {
+                console.error('Error closing election:', error);
+                showStatus('Failed to close election: ' + (error.reason || error.message), 'error');
+            }
+        }
+
+        // ============================================
+        // INITIALIZATION
+        // ============================================
+
+        // Check if wallet is already connected on page load
+        window.addEventListener('load', async () => {
+            if (typeof window.ethereum !== 'undefined') {
+                try {
+                    const accounts = await window.ethereum.request({ method: 'eth_accounts' });
+                    if (accounts.length > 0) {
+                        await connectWallet();
+                    }
+                } catch (error) {
+                    console.log('User has not authorized wallet');
+                }
+            }
+        });
+    </script>
+</body>
+</html>
